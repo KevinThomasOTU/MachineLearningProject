@@ -1,0 +1,6 @@
+Model,val_macro_f1,test_macro_f1
+Majority class,0.062,0.062
+Stratified Random,0.094,0.092
+Multinomial NB,0.648,0.657
+L2 Logistic Regression,0.713,0.703
+k-NN (cosine),0.665,0.667

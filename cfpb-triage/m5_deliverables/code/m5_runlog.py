@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import getpass
+import os
 import json
 import platform
 import subprocess
@@ -43,6 +44,8 @@ def _versions() -> dict:
 
 
 def append(entry: dict) -> None:
+    if os.environ.get("M5_NO_LOG"):      # M6 regeneration must not touch the committed log
+        return
     LOGS.mkdir(parents=True, exist_ok=True)
     with open(JSONL, "a", encoding="utf-8") as f:
         f.write(json.dumps(entry, default=str) + "\n")

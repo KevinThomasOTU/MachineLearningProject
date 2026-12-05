@@ -28,7 +28,7 @@ m5-tune:
 	python m5_deliverables/code/m5_tune.py --n-jobs 2
 
 m5-analysis:
-	python m5_deliverables/code/m5_repeated_cv.py
+	python m5_deliverables/code/m5_repeated_cv.py --repeats 1 --folds 5
 	python m5_deliverables/code/m5_robustness.py
 	python m5_deliverables/code/m5_ablation_effects.py
 	python m5_deliverables/code/m5_interpretation.py
@@ -44,3 +44,10 @@ m5-test:
 m5-log:
 	python m5_deliverables/code/m5_runlog.py --render
 	python m5_deliverables/code/m5_draft_results.py
+
+# ---- Milestone 6 -------------------------------------------------------------------
+.PHONY: m6
+
+# main table + figure from committed results, ~1 min, never touches the test split
+m6:
+	python m6_deliverables/code/m6_reproduce.py

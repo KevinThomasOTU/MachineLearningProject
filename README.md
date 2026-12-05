@@ -1,6 +1,81 @@
 # CFPB Complaint Triage
 
-**Team 32 (KASS Tech), CSCI 3052 — Machine Learning**
+**Team 32 (KASS Tech), CSCI 3052U — Machine Learning**  ·  Milestone 6 final report: `cfpb-triage/m6_deliverables/M6_Final_Report_Team32.pdf`
+
+> All code lives in the `cfpb-triage/` folder. Run every command below from inside it: `cd cfpb-triage`.
+
+## 1. Project Summary
+
+We classify the text of CFPB consumer complaints into 11 financial products (97,655 distinct complaints, April–July 2024)
+and compare Multinomial Naive Bayes, L2 Logistic Regression and cosine k-NN on TF-IDF features, under identical equal-effort
+tuning, against Majority-class and Stratified Random benchmarks. Headline result (one-shot test, primary metric Macro F1):
+**L2 Logistic Regression 0.703 (95% CI 0.687–0.717)** vs k-NN 0.667, Naive Bayes 0.657 and Stratified Random 0.092; Logistic
+Regression's lead over both is significant (Holm-adjusted p = 0.006), while k-NN and Naive Bayes are statistically tied.
+
+## 2. Environment Setup
+
+Tested on **Python 3.14.5**, Windows 11, AMD Ryzen 7 5800X, 16 GB RAM, CPU only (Python 3.10+ should work; versions are pinned in
+`requirements.txt`).
+
+    git clone https://github.com/KevinThomasOTU/MachineLearningProject.git
+    cd MachineLearningProject/cfpb-triage
+    python -m venv .venv
+    .venv\Scripts\activate              # macOS/Linux: source .venv/bin/activate
+    pip install -r requirements.txt
+    pip install -e .
+
+## 3. Data Setup
+
+Source: CFPB Consumer Complaint Database, narratives archive, April–July 2024
+(<https://files.consumerfinance.gov/f/documents/CCDB_Export_6_April_2024_through_July_2024.zip>). CFPB states that published complaint data is
+freely available to use and build on (no formal licence text; see `docs/DATA_CARD.md`). The 517 MB file is **not** in git.
+
+    # 1. download the zip above, unzip it, and save the CSV as  cfpb-triage/data/raw/complaints.csv
+    python scripts/00_download_data.py     # checks the file and its columns
+    python scripts/01_clean_data.py        # about 95 s  -> data/interim/cleaned.csv
+    python scripts/02_make_splits.py       # about 1 min -> data/processed/splits/{train,val,test}.csv
+
+SHA-256 of the expected file is in `docs/DATA_CARD.md`. **Regenerating the main table and figure (next section) does not need the raw
+data**: it uses the result files committed in the repository.
+
+## 4. Main Result Regeneration
+
+One command, from `cfpb-triage/` (about **10 seconds**, CPU only; seed 42 for all bootstrap resampling):
+
+    make m6                                  # or: bash reproduce.sh
+    python m6_deliverables/code/m6_reproduce.py   # if make is not installed (Windows)
+
+It rebuilds the main table and figure from the committed validation predictions, cross-validation summary and one-shot test scores,
+recomputes the 95% bootstrap CIs, compares every Macro F1 with `m6_deliverables/expected_main_metrics.csv`, and prints `PASS`.
+It never fits a model and never reads the test split (scored once in M5; `m5_deliverables/results/logs/TEST_USED.lock`).
+
+| Output | Path |
+|---|---|
+| Main table | `m5_deliverables/results/tables/m5_main_table.md` (and `.csv`) |
+| Main figure | `m5_deliverables/results/figures/m5_main_figure.png` |
+
+Full re-run from the raw data (needs section 3 first; the test step is locked and cannot be repeated):
+
+    make m5-tune        # equal-effort tuning, about 45 min  (seed 42, 432 configurations)
+    make m5-analysis    # repeated grouped CV, robustness, ablation, interpretation, significance, error analysis (about 20 min; CV uses 1 repeat x 5 folds, as in the committed results)
+
+## 5. Expected Output
+
+The last lines of `make m6` should read:
+
+    | Model                  | Val Macro F1 | CV Macro F1 (mean ± std) | Test Macro F1        |
+    | Majority class         | 0.062        | 0.062 ± 0.000            | 0.062 [0.061, 0.062] |
+    | Stratified Random      | 0.094        | 0.090 ± 0.002            | 0.092 [0.087, 0.096] |
+    | Multinomial NB         | 0.648        | 0.646 ± 0.006            | 0.657 [0.642, 0.671] |
+    | L2 Logistic Regression | 0.713        | 0.708 ± 0.016            | 0.703 [0.687, 0.717] |
+    | k-NN (cosine)          | 0.665        | 0.653 ± 0.006            | 0.667 [0.651, 0.682] |
+    ...
+    PASS in 2s
+
+---
+
+# Project details
+
 
 Predict which financial **product** a consumer complaint is about (credit reporting, debt collection, mortgage, …)
 from the text of the complaint, using the CFPB Consumer Complaint Database. We compare three classical models
@@ -184,6 +259,7 @@ results package index, experiment log); its source is
     results/                   figures, tables, logs (cleaning_log.json is tracked)
     m4_deliverables/           M4 progress report, slides, initial-model code and results
     m5_deliverables/           M5 code (code/), results (results/), draft Results, submission PDF
+    m6_deliverables/           M6 final report PDF, slides (PPTX), video script, make m6 script, expected metrics
     scripts/                   thin entry points (00_ … 06_) that call src/
     src/cfpb_triage/
       data/                    load, clean (grouping), split
@@ -204,7 +280,7 @@ results package index, experiment log); its source is
 | M3 | Pipeline, naive benchmarks, Multinomial NB baseline, baseline table, discrepancy analysis, start/stop/continue | Done (`v0.3-m3`) |
 | M4 | L2 Logistic Regression and k-NN next to the NB baseline, significance tests, progress report and presentation | Done (`m4_deliverables/`) |
 | M5 | Equal-effort tuning, repeated CV and bootstrap uncertainty, one-shot test evaluation, ablation, robustness, error analysis, draft Results and limitations | Done (`m5_deliverables/`) |
-| M6 | Final report, presentation, repository release, contribution and AI-use statements | Planned |
+| M6 | Final report, slides and video script, one-command regeneration (`make m6`), README sections | Done (`m6_deliverables/`) |
 | M7 | Individual reflection and oral defence | Planned |
 
 ## Documentation
@@ -217,6 +293,7 @@ results package index, experiment log); its source is
 - [m5_deliverables/M5_Submission_Team32.pdf](m5_deliverables/M5_Submission_Team32.pdf) — Milestone 5 submission (draft Results, results package index, experiment log)
 - [m5_deliverables/M5_RESULTS_DRAFT.md](m5_deliverables/M5_RESULTS_DRAFT.md) — draft Results section (source of the PDF; numbers filled from the result tables)
 - [docs/UPDATED_PROPOSAL.md](docs/UPDATED_PROPOSAL.md) — changes since the proposal
+- [m6_deliverables/M6_Final_Report_Team32.pdf](m6_deliverables/M6_Final_Report_Team32.pdf) — Milestone 6 final report
 - [AI_USE.md](AI_USE.md) — log of AI tool use
 - [CONTRIBUTIONS.md](CONTRIBUTIONS.md) — who did what
 
